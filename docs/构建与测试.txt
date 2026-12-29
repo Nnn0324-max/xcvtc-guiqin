@@ -1,0 +1,54 @@
+宣城职业技术学院归寝 v0.5.1  |  versionCode 6
+本次签名与桌面 v0.5.0 一致。自建版本需使用自己的签名，交付文件中不含私钥。
+在源码目录可执行 python build.py room604 out/guiqin-v0.5.1.apk
+磁贴回归测试使用模拟对象，12 项通过。以下为原版构建与历史验证记录。
+
+Windows 构建说明（v0.5.0 · 通用版：任意同学的账号与授权房间）
+
+room604 目录包含 AndroidManifest.xml、res、assets 和 Java 源码（无 Gradle、无 AndroidX）。
+需要 JDK 17、Python 3.10+、Android SDK Platform 35 和 Build Tools 36.0.0（或 34/35）。
+确保 java、javac、keytool 在 PATH 中，ANDROID_HOME 指向 SDK。
+
+建议先把整个源码目录复制到纯英文短路径（例如 D:\xytbuild\），在该目录执行：
+
+  python build.py room604 out\guiqin-v0.5.0.apk
+
+构建脚本会生成独立的本地签名（private-signing 目录），请不要对外分发该目录。
+归档源码不含交付版 APK 使用的私钥；自行重新构建会得到不同签名，需先卸载旧版才能安装。
+
+v0.5.0 的变化（相对 v0.4.0）
+- 去掉固定房间号硬编码：不再要求房间名匹配特定房号，任何账号登录后读取 getroom 返回的全部授权房间。
+- Session 新增 rooms 列表（roomid + roomname），加密保存；Session.shortName(name) 取房间名最后一段作为首页大标题
+  （如 某宿舍楼-3层-305 -> 305；其它楼栋/房号自动适配，超长时缩字号/截尾）。
+- UnlockEngine：
+  * setup() 登录后读取全部房间；同账号重新登录时若原房间仍在则保留原选择，否则默认第一个房间。
+  * warmup()/autoLogin() 通过 syncRooms() 同步房间列表并校验当前选择；原房间消失时若只剩一个则自动改选，多个则要求重新选择。
+  * unlock() 使用当前选中的 roomId；不再有任何固定房间号常量或匹配逻辑。
+- MainActivity：
+  * 首页大标题改为动态房间号，下方显示完整房间名；"当前房间：..." 说明；未登录显示 "—"。
+  * 登录按钮文案改为「登录并选择房间」；登录成功后若授权房间多于 1 个，弹出「选择要开门的房间」列表；
+    只有一个房间时直接绑定。
+  * 右上角菜单新增「切换房间」，可随时改选当前房间（仅改本机选择，不重新登录）。
+  * 关于/使用说明/清除账号/磁贴文案全部通用化；磁贴名称「归寝开门」。
+- RoomTile / Shortcuts：动态显示当前房间短名（如「归寝 305」或「归寝 512」）；长按快捷方式长描述为「打开 <完整房间名>」。
+- 仍然完全不调用校e通 jhcard 的 openid 绑定接口；只访问 mscard 门锁 H5；v0.4 的本机验证码自动识别续登保留不变。
+- Manifest：versionCode 5 / versionName 0.5.0，包名 cn.localkit.room604 与权限（仅 INTERNET）不变；签名私钥同 v0.2~v0.4，可直接覆盖安装。
+
+主要类
+- MainActivity.java    界面（动态房间标题、房间选择/切换弹层）、手动登录弹层、状态机、按钮开门
+- UnlockEngine.java    门锁 H5 一卡通登录 / 自动续登 / 读取全部授权房间 / 开锁 / 轮询
+- CaptchaSolver.java   本机图形验证码模板识别（纯 Java，模板见 assets/captcha_templates.bin）
+- Store.java           Android Keystore AES-GCM 加密保存会话（含 rooms 列表）
+- RoomTile.java / Shortcuts.java  动态房间名的下拉磁贴 / 长按「一键开门」
+- Crypto.java          旧版 v0.2 的加密原语（v0.3 起不再使用）
+- Courtyard.java / KeyButton.java 手绘背景与开门按钮
+
+v0.5.0 验证
+- 构建通过（66,425 字节），v3 签名；在 API 37 x86_64 模拟器上覆盖 v0.4 安装成功（versionCode=5 / versionName=0.5.0）。
+- 清空数据后手动图形验证码登录 → 首页自动显示房间短名与完整房间名（已脱敏）→「门锁已接入」。
+- 菜单「切换房间」打开房间选择列表（当前 1 个授权房间，带 ✓ 标记）；选中后回到就绪。
+- 外部 PC H5 登录把账号挤下线后重新启动 App：约 5 秒内无人工输入自动续登回「门锁已接入」，PC 令牌随即失效。
+- 点击大按钮真实开锁：显示「开门中…」→「已开门 / 学校服务回执：下发成功！」（验证截图未公开）。
+- 令牌过期约 1 小时后点下拉磁贴：约 3 秒显示「归寝 <房间短名>，正在开门」，约 9 秒显示「归寝 <房间短名>，已开门」，约 12 秒复位为「点按开门」。
+- 未在真机（Android 13）验证；多房间账号的列表选择未用真实多房间账号验证（界面已用单房间走通，列表项渲染逻辑与单房间相同）；
+  其它学校/其它房间名的显示仅由代码路径支持，未实测。

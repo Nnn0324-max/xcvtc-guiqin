@@ -1,0 +1,33 @@
+# signing keys / local test artefacts
+private-signing/
+*.keystore
+*.jks
+*.p12
+pass.txt
+
+# local credentials / session dumps
+creds.json
+state.json
+pcstate.json
+h5state.json
+*.log
+api_responses/
+ocr_dataset/
+captcha_samples/
+captcha.png
+captcha_big*.png
+
+# build output
+out/
+build/
+*.class
+*.dex
+*.apk
+!dist/*.apk
+
+# IDE / OS
+.idea/
+*.iml
+.gradle/
+.DS_Store
+Thumbs.db
